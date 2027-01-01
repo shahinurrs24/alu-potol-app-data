@@ -45,7 +45,7 @@ footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:20px 10px 30px}
 .phSec{background:linear-gradient(135deg,#6d28d9,#a855f7);color:#fff;border-radius:16px;padding:14px 16px;margin:22px 0 4px;box-shadow:0 6px 18px #7c3aed33}.phSec h3{margin:0;font-size:18px}.phSec p{margin:4px 0 0;color:#ddd6fe;font-size:13px}.phSub{color:#6d28d9;font-size:16px;margin:18px 2px 2px;border-left:5px solid #f97316;padding-left:10px}
 .viewBtn{background:#ede9fe;color:#6d28d9;border:0;border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:800;cursor:pointer}
 </style></head><body><header><h1>🥔 আলু পটলের মজার গল্প</h1><p>🌟 সব পর্ব • View Report • Schedule</p>
-<p class="note" style="color:#fbcfe8">Last update: 1 January 2027, 9:19 AM </p><div style="text-align:right;margin:8px 0 2px"><button id="refreshBtn" onclick="updateApp()" style="background:linear-gradient(135deg,#ffb020,#f97316);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px #0005;cursor:pointer"><span id="refreshIcon">🔄</span> <span id="refreshLabel">Update</span></button></div></header>
+<p class="note" style="color:#fbcfe8">Last update: 1 January 2027, 12:04 PM </p><div style="text-align:right;margin:8px 0 2px"><button id="refreshBtn" onclick="updateApp()" style="background:linear-gradient(135deg,#ffb020,#f97316);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px #0005;cursor:pointer"><span id="refreshIcon">🔄</span> <span id="refreshLabel">Update</span></button></div></header>
 <nav>
 <button class="on" onclick="show(0,this)">সব পর্ব</button>
 <button onclick="show(1,this)">View Report</button>
@@ -111,7 +111,7 @@ footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:20px 10px 30px}
 <div id="phList"></div>
 </section>
 </main>
-<footer>Last update: 1 January 2027, 9:19 AM • App data v10</footer>
+<footer>Last update: 1 January 2027, 12:04 PM • App data v10</footer>
 <script>
 function show(i,btn){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i==j));
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0);}
@@ -139,7 +139,7 @@ function updateApp(){
  .catch(function(e){restore();var b=topStatusBar();b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:98;background:#b91c1c;color:#fff;text-align:center;padding:10px 16px;font-size:14px;font-weight:800;font-family:sans-serif";b.textContent="⚠️ Update load হয়নি: "+e.message+" — আবার Update চাপুন";b.onclick=function(){updateApp();};});
 }
 
-var CURRENT_STAMP="1 January 2027, 9:19 AM";
+var CURRENT_STAMP="1 January 2027, 12:04 PM";
 function parseStamp(s){var m=s.match(/Last update: ([^<\n\u2022"]+)/);if(!m)return null;var t=Date.parse(m[1].trim());return isNaN(t)?null:t;}
 function topStatusBar(){
  var b=document.getElementById("updateBanner");
@@ -205,13 +205,21 @@ function loadPrompts(){
   .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
   .then(function(d){return JSON.parse(decodeTg(d));});
  })).then(function(groups){var out=[];groups.forEach(function(g){out=out.concat(g);});return out;});}
- // Decide newer source by index Last update stamps, then load prompts from that source; fallback to the other.
- Promise.all([fetchGhHtml().catch(function(){return null;}),fetchTgHtml().catch(function(){return null;})])
+ // Load BOTH sources and merge by title, preferring entry with clips/full prompt (prevents stale source showing "prompt তৈরি হয়নি").
+ Promise.all([ghPrompts().catch(function(){return null;}),tgPrompts().catch(function(){return null;})])
  .then(function(list){
-  var ghT=list[0]?parseStamp(list[0]):null, tgT=list[1]?parseStamp(list[1]):null;
-  var tgNewer=(tgT!==null&&(ghT===null||tgT>ghT));
-  var first=tgNewer?tgPrompts:ghPrompts, second=tgNewer?ghPrompts:tgPrompts;
-  return first().catch(function(){return second();});
+  if(!list[0]&&!list[1])throw new Error("দুই source-ই load হয়নি");
+  var byTitle={},order=[];
+  list.forEach(function(entries){if(!entries)return;entries.forEach(function(e){
+   var cur=byTitle[e.t];
+   if(!cur){byTitle[e.t]=e;order.push(e.t);}
+   else{
+    var curScore=(cur.clips?cur.clips.length:0)*100000+(cur.p?cur.p.length:0);
+    var newScore=(e.clips?e.clips.length:0)*100000+(e.p?e.p.length:0);
+    if(newScore>curScore)byTitle[e.t]=e;
+   }
+  });});
+  return order.map(function(t){return byTitle[t];});
  })
  .then(function(entries){promptEntries=entries;renderPrompts();})
  .catch(function(e){promptLoading=false;document.getElementById("phMeta").textContent="⚠️ Prompt load হয়নি ("+(e&&e.message?e.message:e)+") — internet check করে আবার tab-এ চাপুন।";});
