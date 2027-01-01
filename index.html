@@ -45,7 +45,7 @@ footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:20px 10px 30px}
 .phSec{background:linear-gradient(135deg,#065f46,#0d9488);color:#fff;border-radius:16px;padding:14px 16px;margin:22px 0 4px;box-shadow:0 6px 18px #0f766e33}.phSec h3{margin:0;font-size:18px}.phSec p{margin:4px 0 0;color:#a7f3d0;font-size:13px}.phSub{color:#065f46;font-size:16px;margin:18px 2px 2px;border-left:5px solid #f97316;padding-left:10px}
 .viewBtn{background:#d1fae5;color:#065f46;border:0;border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:800;cursor:pointer}
 </style></head><body><header><h1>🥔 আলু পটলের মজার গল্প</h1><p>🌟 সব পর্ব • View Report • Schedule</p>
-<p class="note" style="color:#fde68a">Last update: 1 January 2027, 8:24 AM </p><div style="text-align:right;margin:8px 0 2px"><button id="refreshBtn" onclick="updateApp()" style="background:linear-gradient(135deg,#ffb020,#f97316);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px #0005;cursor:pointer"><span id="refreshIcon">🔄</span> <span id="refreshLabel">Update</span></button></div></header>
+<p class="note" style="color:#fde68a">Last update: 1 January 2027, 8:27 AM </p><div style="text-align:right;margin:8px 0 2px"><button id="refreshBtn" onclick="updateApp()" style="background:linear-gradient(135deg,#ffb020,#f97316);color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px #0005;cursor:pointer"><span id="refreshIcon">🔄</span> <span id="refreshLabel">Update</span></button></div></header>
 <nav>
 <button class="on" onclick="show(0,this)">সব পর্ব</button>
 <button onclick="show(1,this)">View Report</button>
@@ -100,10 +100,20 @@ footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:20px 10px 30px}
 <div id="phList"></div>
 </section>
 </main>
-<footer>Last update: 1 January 2027, 8:24 AM • App data v10</footer>
+<footer>Last update: 1 January 2027, 8:27 AM • App data v10</footer>
 <script>
 function show(i,btn){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i==j));
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0);}
+
+// Dual-source update (2027-01-01): fetch BOTH GitHub raw and Telegraph, use NEWER Last update stamp; automatic updates publish to Telegraph (no Allow), GitHub syncs when user present.
+var GH_INDEX="https://raw.githubusercontent.com/shahinurrs24/alu-potol-app-data/main/index.html";
+var GH_PROMPTS="https://raw.githubusercontent.com/shahinurrs24/alu-potol-app-data/main/prompts.json";
+function fetchOpts(){return {cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"};}
+function fetchGhHtml(){return fetch(GH_INDEX+"?t="+Date.now(),fetchOpts()).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(h){if(h.indexOf("Last update")<0)throw new Error("ভুল data");return h;});}
+function decodeTg(d){var nodes=d.result.content,b64="";for(var i=0;i<nodes.length;i++)b64+=nodes[i].children[0];var bin=atob(b64),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder("utf-8").decode(b);}
+function fetchTgHtml(){return fetch("https://api.telegra.ph/getPage/Alu-Potol-App-Data-12-31?return_content=true&t="+Date.now(),fetchOpts()).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(d){var h=decodeTg(d);if(h.indexOf("Last update")<0)throw new Error("ভুল data");return h;});}
+function pickNewerHtml(list){var best=null,bestT=-1;list.forEach(function(h){if(!h)return;var t=parseStamp(h);if(t===null)t=0;if(t>bestT){bestT=t;best=h;}});return best;}
+function fetchBothHtml(){return Promise.all([fetchGhHtml().catch(function(){return null;}),fetchTgHtml().catch(function(){return null;})]).then(function(list){var h=pickNewerHtml(list);if(!h)throw new Error("দুই source-ই load হয়নি");return h;});}
 
 function updateApp(){
  var btn=document.getElementById("refreshBtn");
@@ -113,21 +123,13 @@ function updateApp(){
  if(icon)icon.classList.add("spinIcon");
  if(label)label.textContent="Updating…";
  function restore(){if(btn)btn.disabled=false;if(icon)icon.classList.remove("spinIcon");if(label)label.textContent="Update";}
- fetch("https://raw.githubusercontent.com/shahinurrs24/alu-potol-app-data/main/index.html?t="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})
- .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();})
- .then(function(h){if(h.indexOf("Last update")<0)throw new Error("ভুল data");document.open();document.write(h);document.close();})
- .catch(function(){return fetch("https://api.telegra.ph/getPage/Alu-Potol-App-Data-12-31?return_content=true&t="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})
- .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
- .then(function(d){var nodes=d.result.content,b64="";for(var i=0;i<nodes.length;i++)b64+=nodes[i].children[0];
-  var bin=atob(b64),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
-  var h=new TextDecoder("utf-8").decode(b);
-  if(h.indexOf("Last update")<0)throw new Error("ভুল data");
-  document.open();document.write(h);document.close();});})
+ fetchBothHtml()
+ .then(function(h){document.open();document.write(h);document.close();})
  .catch(function(e){restore();var b=topStatusBar();b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:98;background:#b91c1c;color:#fff;text-align:center;padding:10px 16px;font-size:14px;font-weight:800;font-family:sans-serif";b.textContent="⚠️ Update load হয়নি: "+e.message+" — আবার Update চাপুন";b.onclick=function(){updateApp();};});
 }
 
-var CURRENT_STAMP="1 January 2027, 8:24 AM";
-function parseStamp(s){var m=s.match(/Last update: ([^<\n•]+)/);if(!m)return null;var t=Date.parse(m[1].trim());return isNaN(t)?null:t;}
+var CURRENT_STAMP="1 January 2027, 8:27 AM";
+function parseStamp(s){var m=s.match(/Last update: ([^<\n•"]+)/);if(!m)return null;var t=Date.parse(m[1].trim());return isNaN(t)?null:t;}
 function topStatusBar(){
  var b=document.getElementById("updateBanner");
  if(!b){b=document.createElement("div");b.id="updateBanner";document.body.appendChild(b);document.body.style.paddingTop="42px";}
@@ -186,19 +188,22 @@ var PROMPT_PAGES=["Alu-Potol-Prompt-Data-01-01", "Alu-Potol-Prompt-Data-01-01-2"
 var promptEntries=null,promptLoading=false;
 function loadPrompts(){
  if(promptEntries||promptLoading)return;promptLoading=true;
- fetch("https://raw.githubusercontent.com/shahinurrs24/alu-potol-app-data/main/prompts.json?t="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})
- .then(function(r){if(!r.ok)throw 0;return r.json();})
- .then(function(entries){promptEntries=entries;renderPrompts();})
- .catch(function(){
- Promise.all(PROMPT_PAGES.map(function(p){
-  return fetch("https://api.telegra.ph/getPage/"+p+"?return_content=true&t="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})
+ function ghPrompts(){return fetch(GH_PROMPTS+"?t="+Date.now(),fetchOpts()).then(function(r){if(!r.ok)throw 0;return r.json();});}
+ function tgPrompts(){return Promise.all(PROMPT_PAGES.map(function(p){
+  return fetch("https://api.telegra.ph/getPage/"+p+"?return_content=true&t="+Date.now(),fetchOpts())
   .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
-  .then(function(d){var nodes=d.result.content,b64="";for(var i=0;i<nodes.length;i++)b64+=nodes[i].children[0];
-   var bin=atob(b64),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
-   return JSON.parse(new TextDecoder("utf-8").decode(b));});
- })).then(function(groups){promptEntries=[];groups.forEach(function(g){promptEntries=promptEntries.concat(g);});renderPrompts();})
- .catch(function(e){promptLoading=false;document.getElementById("phMeta").textContent="⚠️ Prompt load হয়নি ("+e.message+") — internet check করে আবার tab-এ চাপুন।";});
- });
+  .then(function(d){return JSON.parse(decodeTg(d));});
+ })).then(function(groups){var out=[];groups.forEach(function(g){out=out.concat(g);});return out;});}
+ // Decide newer source by index Last update stamps, then load prompts from that source; fallback to the other.
+ Promise.all([fetchGhHtml().catch(function(){return null;}),fetchTgHtml().catch(function(){return null;})])
+ .then(function(list){
+  var ghT=list[0]?parseStamp(list[0]):null, tgT=list[1]?parseStamp(list[1]):null;
+  var tgNewer=(tgT!==null&&(ghT===null||tgT>ghT));
+  var first=tgNewer?tgPrompts:ghPrompts, second=tgNewer?ghPrompts:tgPrompts;
+  return first().catch(function(){return second();});
+ })
+ .then(function(entries){promptEntries=entries;renderPrompts();})
+ .catch(function(e){promptLoading=false;document.getElementById("phMeta").textContent="⚠️ Prompt load হয়নি ("+(e&&e.message?e.message:e)+") — internet check করে আবার tab-এ চাপুন।";});
 }
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function phCard(e,i){
@@ -268,10 +273,11 @@ function copyPrompt(i,btn){
 
 showLatestUpdate();
 function checkForUpdate(){
- fetch("https://raw.githubusercontent.com/shahinurrs24/alu-potol-app-data/main/index.html?t="+Date.now(),{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})
- .then(function(r){if(!r.ok)throw 0;return r.text();})
- .then(function(h){
-  var remote=parseStamp(h),current=parseStamp("Last update: "+CURRENT_STAMP);
+ Promise.all([fetchGhHtml().catch(function(){return null;}),fetchTgHtml().catch(function(){return null;})])
+ .then(function(list){
+  var stamps=list.map(function(h){return h?parseStamp(h):null;}).filter(function(t){return t!==null;});
+  if(!stamps.length)return;
+  var remote=Math.max.apply(null,stamps),current=parseStamp("Last update: "+CURRENT_STAMP);
   if(remote&&current&&remote>current){showUpdateBanner();if(notifiedStamp!==remote){notifiedStamp=remote;playUpdateChime();}}})
  .catch(function(){});
 }
